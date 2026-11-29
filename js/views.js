@@ -3,7 +3,7 @@
 import * as fmt from './format.js';
 import { esc, icon } from './dom.js';
 import { renderBars, renderDonut } from './charts.js';
-import { amountAt, budgetStatus, effectiveBudget } from './model.js';
+import { amountAt, budgetStatus, effectiveBudget, entryStatus, entryStatusLabel } from './model.js';
 
 const PALETTE_FALLBACK = '#64748b';
 
@@ -77,7 +77,12 @@ function monthNav(state) {
 function entryRow(entry, map) {
   const color = colorOf(map, entry.categoryId);
   const category = nameOf(map, entry.categoryId);
-  const meta = [category, fmt.dateLabel(entry.date)].filter(Boolean).join(' · ');
+  const meta = [category && category !== entry.name ? category : null, fmt.dateLabel(entry.date)].filter(Boolean).join(' · ');
+  const status = entryStatus(entry);
+  const statusClass = status === 'pending' ? 'is-pending' : 'is-done';
+  const statusLabel = entryStatusLabel(entry);
+  const statusAction =
+    status === 'done' ? 'Marcar como pendiente' : entry.kind === 'income' ? 'Marcar como cobrado' : 'Marcar como pagado';
   let tag = '';
   if (entry.skipped) tag = '<span class="tag tag-neutral">Omitido</span>';
   else if (entry.overridden) tag = '<span class="tag">Ajustado</span>';
@@ -86,12 +91,17 @@ function entryRow(entry, map) {
     entry.skipped && entry.recurringId
       ? `<button type="button" class="row-side" data-action="restore-recurring" data-id="${esc(entry.id)}">Deshacer</button>`
       : '';
-  return `<li class="row ${entry.skipped ? 'is-skipped' : ''}">
+  const statusButton = entry.skipped
+    ? ''
+    : `<button type="button" class="status-toggle ${statusClass}" data-action="toggle-entry-status" data-id="${esc(entry.id)}" aria-pressed="${status === 'done'}" aria-label="${statusAction}" title="${statusAction}">${icon(status === 'done' ? 'check' : 'clock')}</button>`;
+  const statusTag = entry.skipped ? '' : `<span class="row-status ${statusClass}">${statusLabel}</span>`;
+  return `<li class="row ${entry.skipped ? 'is-skipped' : `has-status ${statusClass}`}">
+    ${statusButton}
     <button type="button" class="row-main" data-action="edit-entry" data-id="${esc(entry.id)}">
       <span class="row-icon" style="--c:${esc(color)}" aria-hidden="true"></span>
       <span class="row-text">
         <span class="row-title">${esc(entry.name)}</span>
-        <span class="row-meta">${esc(meta)} ${tag}</span>
+        <span class="row-meta row-meta-status"><span class="row-meta-text">${esc(meta)}</span> ${tag} ${statusTag}</span>
       </span>
       <span class="row-amount ${entry.kind === 'income' ? 'is-income' : ''}">${entry.kind === 'income' ? '+' : ''}${fmt.money(entry.amount)}</span>
     </button>

@@ -24,6 +24,26 @@ const DEFAULT_START_MONTH = '2026-12';
 
 const nowISO = () => new Date().toISOString();
 
+/**
+ * Estado inicial de un movimiento:
+ * - Los gastos fijos nacen pendientes (amarillo) hasta que se pagan.
+ * - La nómina y los movimientos variables/puntuales nacen realizados (azul).
+ * Los movimientos antiguos sin estado se migran con esta misma regla.
+ */
+function defaultEntryStatus(entry, month = currentMonth()) {
+  if (entry.recurringId && entry.kind === 'expense' && entry.month >= month) return 'pending';
+  return 'done';
+}
+
+export function entryStatus(entry) {
+  return entry?.status === 'pending' ? 'pending' : 'done';
+}
+
+export function entryStatusLabel(entry) {
+  if (entryStatus(entry) === 'pending') return 'Pendiente';
+  return entry?.kind === 'income' ? 'Cobrado' : 'Pagado';
+}
+
 const DEFAULT_CATEGORIES = [
   { id: 'cat-vivienda', kind: 'expense', name: 'Vivienda', color: '#0f766e', order: 1 },
   { id: 'cat-suministros', kind: 'expense', name: 'Suministros', color: '#0891b2', order: 2 },
@@ -43,6 +63,7 @@ const DEFAULT_CATEGORIES = [
 
 export async function init() {
   await db.openDB();
+  await migrateEntryStatuses();
   const seeded = await db.get('meta', 'seeded');
   if (seeded) return;
 
@@ -68,6 +89,25 @@ export async function init() {
   );
   await db.bulkPut('categories', rows.filter((r) => r.id));
   await db.bulkPut('meta', rows.filter((r) => r.key));
+}
+
+async function migrateEntryStatuses() {
+  const migrated = await db.get('meta', 'statusMigrated');
+  if (migrated?.value) return;
+  const entries = await db.getAll('entries');
+  const month = currentMonth();
+  const writes = [];
+  for (const entry of entries) {
+    if (entry.status === 'pending' || entry.status === 'done') continue;
+    const status = defaultEntryStatus(entry, month);
+    writes.push({
+      ...entry,
+      status,
+      doneAt: status === 'done' ? entry.doneAt || entry.updatedAt || nowISO() : null,
+    });
+  }
+  if (writes.length) await db.bulkPut('entries', writes);
+  await db.put('meta', { key: 'statusMigrated', value: true });
 }
 
 // Ajustes --------------------------------------------------------------------
@@ -281,6 +321,7 @@ export function isActiveIn(recurring, month) {
 
 function entryFromRecurring(recurring, month, amount) {
   const timestamp = nowISO();
+  const status = recurring.kind === 'expense' ? 'pending' : 'done';
   return {
     // ID determinista: un solo movimiento por plantilla y mes, aunque se
     // materialice dos veces (por ejemplo, con la app abierta en dos pestañas).
@@ -296,6 +337,8 @@ function entryFromRecurring(recurring, month, amount) {
     note: recurring.note || '',
     overridden: false,
     skipped: false,
+    status,
+    doneAt: status === 'done' ? timestamp : null,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
@@ -438,6 +481,7 @@ export async function saveEntry({ id, kind, name, amount, categoryId, date, note
   const existing = id ? await db.get('entries', id) : null;
   if (existing?.recurringId) throw new Error('Este movimiento pertenece a un gasto fijo.');
   const timestamp = nowISO();
+  const status = existing?.status === 'pending' ? 'pending' : 'done';
   const entry = {
     id: existing?.id || uid(),
     month: iso.slice(0, 7),
@@ -451,6 +495,8 @@ export async function saveEntry({ id, kind, name, amount, categoryId, date, note
     note: String(note || '').trim().slice(0, 240),
     overridden: false,
     skipped: false,
+    status,
+    doneAt: status === 'done' ? existing?.doneAt || timestamp : null,
     createdAt: existing?.createdAt || timestamp,
     updatedAt: timestamp,
   };
@@ -546,6 +592,27 @@ export async function updateRecurring(recurring, { fromMonth, patch }) {
 }
 
 /** Ajusta solo el mes indicado, sin tocar la plantilla. */
+export async function setEntryStatus(entryId, status) {
+  const entry = await db.get('entries', entryId);
+  if (!entry) throw new Error('El movimiento ya no existe.');
+  const next = status === 'pending' ? 'pending' : 'done';
+  const timestamp = nowISO();
+  const updated = {
+    ...entry,
+    status: next,
+    doneAt: next === 'done' ? entry.doneAt || timestamp : null,
+    updatedAt: timestamp,
+  };
+  await db.put('entries', updated);
+  return updated;
+}
+
+export async function toggleEntryStatus(entryId) {
+  const entry = await db.get('entries', entryId);
+  if (!entry) throw new Error('El movimiento ya no existe.');
+  return setEntryStatus(entryId, entryStatus(entry) === 'done' ? 'pending' : 'done');
+}
+
 export async function overrideRecurringMonth(recurring, month, { name, amount, categoryId, date, note }) {
   const value = round2(Number(amount));
   if (!Number.isFinite(value) || value <= 0) throw new Error('El importe debe ser mayor que cero.');
@@ -553,6 +620,12 @@ export async function overrideRecurringMonth(recurring, month, { name, amount, c
   let entry = entries.find((item) => item.month === month);
   if (!entry) entry = entryFromRecurring(recurring, month, value);
   const iso = isDateISO(date) ? date : dateForDay(month, recurring.day);
+  const status =
+    entry.status === 'pending' || entry.status === 'done'
+      ? entry.status
+      : recurring.kind === 'expense'
+        ? 'pending'
+        : 'done';
   const updated = {
     ...entry,
     name: String(name || recurring.name).trim().slice(0, 80),
@@ -562,6 +635,8 @@ export async function overrideRecurringMonth(recurring, month, { name, amount, c
     note: String(note || '').trim().slice(0, 240),
     overridden: true,
     skipped: false,
+    status,
+    doneAt: status === 'done' ? entry.doneAt || nowISO() : null,
     updatedAt: nowISO(),
   };
   await db.put('entries', updated);
@@ -626,12 +701,17 @@ function sanitizeEntry(raw) {
   const amount = round2(Number(raw.amount));
   if (!Number.isFinite(amount) || amount < 0) return null;
   const date = isDateISO(raw.date) ? raw.date : `${raw.month}-01`;
+  const recurringId = typeof raw.recurringId === 'string' ? raw.recurringId : null;
+  const status =
+    raw.status === 'pending' || raw.status === 'done'
+      ? raw.status
+      : defaultEntryStatus({ ...raw, kind, recurringId }, currentMonth());
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
     month: raw.month,
     kind,
-    origin: kind === 'income' ? (raw.recurringId ? 'recurring' : 'extra') : raw.recurringId ? 'fixed' : 'variable',
-    recurringId: typeof raw.recurringId === 'string' ? raw.recurringId : null,
+    origin: kind === 'income' ? (recurringId ? 'recurring' : 'extra') : recurringId ? 'fixed' : 'variable',
+    recurringId,
     name: String(raw.name || 'Sin concepto').slice(0, 80),
     amount,
     categoryId: typeof raw.categoryId === 'string' ? raw.categoryId : kind === 'income' ? 'cat-otros-ingreso' : 'cat-otros-gasto',
@@ -639,6 +719,8 @@ function sanitizeEntry(raw) {
     note: String(raw.note || '').slice(0, 240),
     overridden: Boolean(raw.overridden),
     skipped: Boolean(raw.skipped),
+    status,
+    doneAt: status === 'done' ? raw.doneAt || raw.updatedAt || nowISO() : null,
     createdAt: raw.createdAt || nowISO(),
     updatedAt: raw.updatedAt || nowISO(),
   };
@@ -772,7 +854,7 @@ export async function buildCSV(months) {
     entries = await db.getAll('entries');
   }
   entries.sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.name.localeCompare(b.name, 'es'));
-  const lines = [['Mes', 'Fecha', 'Tipo', 'Origen', 'Categoría', 'Concepto', 'Importe', 'Omitido', 'Nota'].join(';')];
+  const lines = [['Mes', 'Fecha', 'Tipo', 'Origen', 'Categoría', 'Concepto', 'Importe', 'Estado', 'Omitido', 'Nota'].join(';')];
   for (const entry of entries) {
     lines.push(
       [
@@ -783,6 +865,7 @@ export async function buildCSV(months) {
         names.get(entry.categoryId) || 'Sin categoría',
         entry.name,
         csvAmount(entry.amount),
+        entryStatusLabel(entry),
         entry.skipped ? 'Sí' : 'No',
         entry.note || '',
       ]

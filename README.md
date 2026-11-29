@@ -9,6 +9,7 @@ Contabilidad personal **mes a mes**, pensada para el móvil. Sin cuentas, sin nu
 - **Mes a mes**: balance, ingresos, gastos fijos, gastos variables y ahorro acumulado.
 - **Ingresos recurrentes**: la nómina se crea una vez y se repite sola; los extras se apuntan cuando llegan.
 - **Gastos fijos automáticos**: alquiler, luz, seguros, suscripciones… se aplican solos cada mes.
+- **Estados de pago**: los gastos fijos nacen en amarillo **Pendiente** y los marcas **Pagado** en azul con un toque; la nómina y los variables nacen en azul. El estado no altera los totales.
 - **Control del histórico**: un cambio de importe puede aplicarse **solo a ese mes** o **desde ese mes en adelante**, sin reescribir el pasado.
 - **Omitir un mes** sin borrar el gasto fijo, y recuperarlo con un toque.
 - **Límites de gasto variable** mensuales: crea un límite con nombre (por ejemplo «Gastos diarios», 150 €), ve metiendo gastos dentro y recibe avisos al acercarte. Cada mes puede tener su propio importe.
@@ -70,6 +71,15 @@ Un límite es un «sobre» mensual con nombre: por ejemplo **«Gastos diarios»,
 
 Los meses que no toques mantienen el último límite.
 
+## Pendiente / pagado
+
+- Los **gastos fijos** nacen en **amarillo pastel** con el estado **Pendiente**. Cuando los pagas, toca el check de la izquierda: la fila pasa a **azul** y **Pagado**.
+- La **nómina** y los **gastos variables** (incluidos los que añadas dentro de un límite) nacen en **azul** como **Cobrado** o **Pagado**.
+- Tocar el check permite volver a **Pendiente** si te equivocas.
+- El estado es de cada mes: el alquiler de diciembre puede estar pagado y el de enero pendiente.
+- **No cambia los totales**: el gasto pendiente sigue contando en el balance, el límite y el ahorro acumulado; el color es una marca de seguimiento.
+- Lo que ya tenías se migra así: los fijos de meses pasados quedan pagados; los del mes actual y los siguientes, pendientes; la nómina y los variables, pagados.
+
 ## Tus datos
 
 - Se guardan en **IndexedDB**, dentro del navegador del móvil. No se envía nada a ningún servidor.
@@ -100,7 +110,7 @@ icons/                Iconos de la aplicación
 ## Actualizar la app
 
 1. Sube los archivos modificados al repositorio.
-2. Cambia la versión en `sw.js` (`const VERSION = '1.2.1';`) para que se elimine la caché anterior.
+2. Cambia la versión en `sw.js` (`const VERSION = '1.3.0';`) para que se elimine la caché anterior.
 3. Abre la app en el móvil y recarga.
 
 ## Probarla en el ordenador
@@ -127,4 +137,4 @@ Sin analítica, sin publicidad y sin peticiones a terceros. La app solo descarga
 
 HTML, CSS y JavaScript sin frameworks ni dependencias externas. IndexedDB para los datos, service worker para el modo sin conexión y canvas para los gráficos. Todo el código se puede leer y modificar.
 
-Versión 1.2.1.
+Versión 1.3.0.

@@ -2,7 +2,7 @@
    Estrategia: red primero y caché como respaldo, para que al publicar
    cambios se vean en la siguiente carga y la app siga funcionando offline. */
 
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const CACHE = `cuentas-claras-${VERSION}`;
 
 const ASSETS = [

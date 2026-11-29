@@ -23,6 +23,14 @@
   --chart-track: #edf3f1;
   --warn: #b45309;
   --warn-soft: #fdf0d2;
+  --pending-bg: #fffbeb;
+  --pending-soft: #fef3c7;
+  --pending-ink: #92400e;
+  --pending-strong: #b45309;
+  --done-bg: #eff6ff;
+  --done-soft: #dbeafe;
+  --done-ink: #1d4ed8;
+  --done-strong: #1d4ed8;
   --danger: #be123c;
   --hero-from: #14877b;
   --hero-mid: #0b5b55;
@@ -58,6 +66,14 @@
     --chart-track: #16241f;
     --warn: #fbbf24;
     --warn-soft: #38290b;
+    --pending-bg: rgba(245, 158, 11, 0.1);
+    --pending-soft: rgba(245, 158, 11, 0.2);
+    --pending-ink: #fcd34d;
+    --pending-strong: #fbbf24;
+    --done-bg: rgba(59, 130, 246, 0.12);
+    --done-soft: rgba(59, 130, 246, 0.24);
+    --done-ink: #bfdbfe;
+    --done-strong: #93c5fd;
     --danger: #fb7185;
     --hero-from: #0f5f57;
     --hero-mid: #0a3f3a;
@@ -576,6 +592,24 @@ a {
   text-overflow: ellipsis;
 }
 
+.row-meta-status {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.row-meta-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-meta-status .tag,
+.row-meta-status .row-status {
+  flex: none;
+}
+
 .row-amount {
   margin-left: auto;
   font-size: 14px;
@@ -598,6 +632,71 @@ a {
   border-left: 1px solid var(--line);
   font-size: 11.5px;
   font-weight: 650;
+}
+
+.row.is-pending {
+  background: var(--pending-bg);
+}
+
+.row.is-done {
+  background: var(--done-bg);
+}
+
+.status-toggle {
+  flex: none;
+  width: 42px;
+  min-height: 58px;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.status-toggle .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.status-toggle.is-pending {
+  background: var(--pending-soft);
+  color: var(--pending-strong);
+}
+
+.status-toggle.is-done {
+  background: var(--done-soft);
+  color: var(--done-strong);
+}
+
+.status-toggle.is-static {
+  cursor: default;
+}
+
+.status-toggle:not(.is-static):active {
+  filter: brightness(0.95);
+}
+
+.row-status {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.row-status.is-pending {
+  background: var(--pending-soft);
+  color: var(--pending-ink);
+}
+
+.row-status.is-done {
+  background: var(--done-soft);
+  color: var(--done-ink);
 }
 
 .row.is-skipped {

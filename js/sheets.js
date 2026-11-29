@@ -2,7 +2,7 @@
 
 import * as fmt from './format.js';
 import { esc, icon, openSheet, closeSheet } from './dom.js';
-import { amountAt, budgetStatus, effectiveBudget, getMonth } from './model.js';
+import { amountAt, budgetStatus, effectiveBudget, entryStatus, entryStatusLabel, getMonth } from './model.js';
 
 const COLORS = ['#0f766e', '#0891b2', '#2563eb', '#7c3aed', '#a855f7', '#db2777', '#e11d48', '#ea580c', '#ca8a04', '#65a30d', '#64748b'];
 
@@ -622,17 +622,26 @@ export function openLimitDetailSheet({ category, month, entries, status }) {
   const barClass = status.level === 'over' ? 'is-over' : status.level === 'warn' ? 'is-warn' : '';
   const rows = entries.length
     ? entries
-        .map(
-          (entry) => `<li class="row ${entry.skipped ? 'is-skipped' : ''}">
+        .map((entry) => {
+          const status = entryStatus(entry);
+          const statusClass = status === 'pending' ? 'is-pending' : 'is-done';
+          const statusLabel = entryStatusLabel(entry);
+          const statusMark = entry.skipped
+            ? ''
+            : `<span class="status-toggle is-static ${statusClass}" aria-hidden="true">${icon(status === 'done' ? 'check' : 'clock')}</span>`;
+          return `<li class="row ${entry.skipped ? 'is-skipped' : `has-status ${statusClass}`}">
+            ${statusMark}
             <button type="button" class="row-main" data-action="edit-entry" data-id="${esc(entry.id)}">
               <span class="row-text">
                 <span class="row-title">${esc(entry.name)}</span>
-                <span class="row-meta">${esc(fmt.dateLabel(entry.date))}${entry.recurringId ? ' · Fijo' : ''}${entry.skipped ? ' · Omitido' : ''}</span>
+                <span class="row-meta row-meta-status"><span class="row-meta-text">${esc(fmt.dateLabel(entry.date))}${entry.recurringId ? ' · Fijo' : ''}${
+                  entry.skipped ? ' · Omitido' : ''
+                }</span> ${entry.skipped ? '' : `<span class="row-status ${statusClass}">${statusLabel}</span>`}</span>
               </span>
               <span class="row-amount">${fmt.money(entry.amount)}</span>
             </button>
-          </li>`,
-        )
+          </li>`;
+        })
         .join('')
     : '';
 

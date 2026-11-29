@@ -7,7 +7,7 @@ import * as sheets from './sheets.js';
 import { analysisView, budgetView, monthView, mountAnalysisCharts, settingsView } from './views.js';
 import { repaintCharts } from './charts.js';
 
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const APP_NAME = 'Cuentas Claras';
 const TABS = ['mes', 'analisis', 'presupuesto', 'ajustes'];
 const TAB_TITLES = { mes: 'Tu mes', analisis: 'Análisis', presupuesto: 'Límites', ajustes: 'Ajustes' };
@@ -628,6 +628,20 @@ async function handleAction(action, element) {
       closeAllSheets();
       openRecurringChooser();
       return;
+    case 'toggle-entry-status': {
+      const entry = await model.getEntry(element.dataset.id);
+      if (!entry) return;
+      const updated = await model.toggleEntryStatus(entry.id);
+      await refresh();
+      toast(
+        updated.status === 'done'
+          ? updated.kind === 'income'
+            ? 'Marcado como cobrado'
+            : 'Marcado como pagado'
+          : 'Marcado como pendiente',
+      );
+      return;
+    }
     case 'edit-entry': {
       const entry = await entryContext(element.dataset.id);
       if (entry.recurringId) {
