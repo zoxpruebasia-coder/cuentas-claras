@@ -1,0 +1,4 @@
+# Cuentas Claras - aplicacion personal
+# Evita que los buscadores rastreen la app publicada.
+User-agent: *
+Disallow: /
