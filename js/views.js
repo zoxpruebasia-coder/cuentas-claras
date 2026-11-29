@@ -74,10 +74,10 @@ function monthNav(state) {
   </div>`;
 }
 
-function entryRow(entry, map) {
+function entryRow(entry, map, { compact = false } = {}) {
   const color = colorOf(map, entry.categoryId);
   const category = nameOf(map, entry.categoryId);
-  const meta = [category && category !== entry.name ? category : null, fmt.dateLabel(entry.date)].filter(Boolean).join(' · ');
+  const meta = [compact ? null : category && category !== entry.name ? category : null, fmt.dateLabel(entry.date)].filter(Boolean).join(' · ');
   const status = entryStatus(entry);
   const statusClass = status === 'pending' ? 'is-pending' : 'is-done';
   const statusLabel = entryStatusLabel(entry);
@@ -95,10 +95,13 @@ function entryRow(entry, map) {
     ? ''
     : `<button type="button" class="status-toggle ${statusClass}" data-action="toggle-entry-status" data-id="${esc(entry.id)}" aria-pressed="${status === 'done'}" aria-label="${statusAction}" title="${statusAction}">${icon(status === 'done' ? 'check' : 'clock')}</button>`;
   const statusTag = entry.skipped ? '' : `<span class="row-status ${statusClass}">${statusLabel}</span>`;
-  return `<li class="row ${entry.skipped ? 'is-skipped' : `has-status ${statusClass}`}">
+  const rowIcon = compact
+    ? ''
+    : `<span class="row-icon" style="--c:${esc(color)}" aria-hidden="true"></span>`;
+  return `<li class="row ${entry.skipped ? 'is-skipped' : `has-status ${statusClass}`} ${compact ? 'is-compact' : ''}">
     ${statusButton}
     <button type="button" class="row-main" data-action="edit-entry" data-id="${esc(entry.id)}">
-      <span class="row-icon" style="--c:${esc(color)}" aria-hidden="true"></span>
+      ${rowIcon}
       <span class="row-text">
         <span class="row-title">${esc(entry.name)}</span>
         <span class="row-meta row-meta-status"><span class="row-meta-text">${esc(meta)}</span> ${tag} ${statusTag}</span>
@@ -127,7 +130,7 @@ export function monthView(state) {
   const map = categoryMap(categories);
   const incomes = data.entries.filter((entry) => entry.kind === 'income');
   const fixed = data.entries.filter((entry) => entry.kind === 'expense' && entry.recurringId);
-  const variable = data.entries.filter((entry) => entry.kind === 'expense' && !entry.recurringId);
+  const variableAll = data.entries.filter((entry) => entry.kind === 'expense' && !entry.recurringId);
   const totals = data.totals;
   const isNegative = totals.balance < 0;
   const startsHere = month === settings.startMonth && month > fmt.currentMonth();
@@ -138,7 +141,8 @@ export function monthView(state) {
     .map((category) => {
       const limit = effectiveBudget(category, month);
       const spent = data.byCategory.get(category.id) || 0;
-      return { category, spent, limit, status: budgetStatus(spent, limit) };
+      const entries = variableAll.filter((entry) => entry.categoryId === category.id);
+      return { category, spent, limit, entries, status: budgetStatus(spent, limit) };
     })
     .sort((a, b) => {
       const rank = { over: 0, warn: 1, ok: 2 };
@@ -148,22 +152,33 @@ export function monthView(state) {
       return b.status.ratio - a.status.ratio;
     });
 
+  const limitCategoryIds = new Set(limits.map((item) => item.category.id));
+  const variable = variableAll.filter((entry) => !limitCategoryIds.has(entry.categoryId));
+
   const limitCards = limits
-    .map(({ category, spent, limit, status }) => {
+    .map(({ category, spent, limit, status, entries }) => {
       const levelClass = status.level === 'over' ? 'is-over' : status.level === 'warn' ? 'is-warn' : '';
-      return `<div class="limit-card ${levelClass}">
-        <button type="button" class="limit-main" data-action="open-limit" data-id="${esc(category.id)}">
-          <span class="limit-top">
-            <span class="limit-name"><span class="dot" style="--c:${esc(category.color)}" aria-hidden="true"></span>${esc(category.name)}</span>
-            <span class="limit-values">${fmt.money(spent)} <small>/ ${fmt.money(limit)}</small></span>
-          </span>
-          <span class="bar ${levelClass}"><span style="width:${Math.min(100, Math.max(0, status.ratio * 100))}%"></span></span>
-          <span class="limit-foot">
-            <span>${Math.round(status.ratio * 100)} % usado</span>
-            <span class="${status.level === 'over' ? 'over' : ''}">${status.level === 'over' ? `Excedido ${fmt.money(status.excess)}` : `Quedan ${fmt.money(status.remaining)}`}</span>
-          </span>
-        </button>
-        <button type="button" class="limit-add" data-action="add-entry" data-kind="expense" data-category="${esc(category.id)}" aria-label="Añadir gasto a ${esc(category.name)}">${icon('plus')}</button>
+      const entryList = entries.length
+        ? `<div class="card limit-entries"><ul class="list">${entries
+            .map((entry) => entryRow(entry, map, { compact: true }))
+            .join('')}</ul></div>`
+        : '';
+      return `<div class="limit-block">
+        <div class="limit-card ${levelClass}">
+          <button type="button" class="limit-main" data-action="open-limit" data-id="${esc(category.id)}">
+            <span class="limit-top">
+              <span class="limit-name"><span class="dot" style="--c:${esc(category.color)}" aria-hidden="true"></span>${esc(category.name)}</span>
+              <span class="limit-values">${fmt.money(spent)} <small>/ ${fmt.money(limit)}</small></span>
+            </span>
+            <span class="bar ${levelClass}"><span style="width:${Math.min(100, Math.max(0, status.ratio * 100))}%"></span></span>
+            <span class="limit-foot">
+              <span>${Math.round(status.ratio * 100)} % usado</span>
+              <span class="${status.level === 'over' ? 'over' : ''}">${status.level === 'over' ? `Excedido ${fmt.money(status.excess)}` : `Quedan ${fmt.money(status.remaining)}`}</span>
+            </span>
+          </button>
+          <button type="button" class="limit-add" data-action="add-entry" data-kind="expense" data-category="${esc(category.id)}" aria-label="Añadir gasto a ${esc(category.name)}">${icon('plus')}</button>
+        </div>
+        ${entryList}
       </div>`;
     })
     .join('');
@@ -244,9 +259,13 @@ export function monthView(state) {
     </div>
   </section>`;
 
+  const variableEmptyTitle = limits.length ? 'Sin gastos fuera de los límites' : 'Sin gastos variables';
+  const variableEmptyText = limits.length
+    ? 'Los gastos de cada límite aparecen bajo su tarjeta.'
+    : 'Supermercado, ocio, gasolina… apúntalos aquí.';
   const variableSection = `<section class="section">
     <div class="section-head">
-      <h2 class="section-title">Gastos variables <span class="count">${variable.length}</span></h2>
+      <h2 class="section-title">Otros gastos variables <span class="count">${variable.length}</span></h2>
       <span class="section-total">${fmt.money(sumAmount(variable))}</span>
       <button type="button" class="add-btn" data-action="add-entry" data-kind="expense">${icon('plus')}Añadir</button>
     </div>
@@ -256,8 +275,8 @@ export function monthView(state) {
           ? `<ul class="list">${variable.map((entry) => entryRow(entry, map)).join('')}</ul>`
           : emptyState({
               iconName: 'wallet',
-              title: 'Sin gastos variables',
-              text: 'Supermercado, ocio, gasolina… apúntalos aquí.',
+              title: variableEmptyTitle,
+              text: variableEmptyText,
               action: '<button type="button" class="btn btn-ghost btn-sm" data-action="add-entry" data-kind="expense">Añadir gasto</button>',
             })
       }

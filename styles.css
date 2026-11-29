@@ -1216,6 +1216,23 @@ a {
   gap: 8px;
 }
 
+.limit-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.limit-entries {
+  border-radius: 14px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.row.is-compact .row-main {
+  min-height: 50px;
+  padding: 9px 14px;
+}
+
 .limit-card {
   display: flex;
   align-items: stretch;

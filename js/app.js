@@ -7,7 +7,7 @@ import * as sheets from './sheets.js';
 import { analysisView, budgetView, monthView, mountAnalysisCharts, settingsView } from './views.js';
 import { repaintCharts } from './charts.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const APP_NAME = 'Cuentas Claras';
 const TABS = ['mes', 'analisis', 'presupuesto', 'ajustes'];
 const TAB_TITLES = { mes: 'Tu mes', analisis: 'Análisis', presupuesto: 'Límites', ajustes: 'Ajustes' };

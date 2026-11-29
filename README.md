@@ -13,6 +13,7 @@ Contabilidad personal **mes a mes**, pensada para el móvil. Sin cuentas, sin nu
 - **Control del histórico**: un cambio de importe puede aplicarse **solo a ese mes** o **desde ese mes en adelante**, sin reescribir el pasado.
 - **Omitir un mes** sin borrar el gasto fijo, y recuperarlo con un toque.
 - **Límites de gasto variable** mensuales: crea un límite con nombre (por ejemplo «Gastos diarios», 150 €), ve metiendo gastos dentro y recibe avisos al acercarte. Cada mes puede tener su propio importe.
+- **Gastos dentro del límite**: los gastos variables de cada límite aparecen **debajo de su tarjeta**, con su estado e importe. La sección **Otros gastos variables** recoge solo los que no tienen límite, para no duplicarlos.
 - **Análisis**: evolución de 6 o 12 meses, reparto por categorías, comparativa con el mes anterior y tabla mes a mes.
 - **Copias de seguridad** en JSON e informe CSV.
 - **Funciona sin conexión** y se instala como una app.
@@ -60,7 +61,7 @@ Contabilidad personal **mes a mes**, pensada para el móvil. Sin cuentas, sin nu
 Un límite es un «sobre» mensual con nombre: por ejemplo **«Gastos diarios», 150 €**. Sirve para controlar un tipo de gasto e ir metiendo dentro los gastos del día a día.
 
 1. En **Mes → Límites de gasto → Nuevo** (o en **Límites → + Límite**), ponle nombre y un máximo mensual.
-2. Para apuntar un gasto dentro, pulsa el **+** de la tarjeta o abre la tarjeta y elige **Añadir gasto**. La categoría ya viene seleccionada.
+2. Para apuntar un gasto dentro, pulsa el **+** de la tarjeta o abre la tarjeta y elige **Añadir gasto**. La categoría ya viene seleccionada y el gasto aparece **debajo de la tarjeta** del límite.
 3. La tarjeta muestra **gastado / límite**, la barra y cuánto queda.
 4. El aviso salta al **80 %** (ámbar) y al **superar el límite** (rojo): lo verás mientras escribes el importe, al guardar y en el aviso de la parte superior del mes.
 5. Al editar el importe eliges **Solo este mes** o **Desde este mes**:
@@ -70,6 +71,8 @@ Un límite es un «sobre» mensual con nombre: por ejemplo **«Gastos diarios»,
 7. Para quitarlo: abre la tarjeta → **Quitar límite** y elige **solo ese mes** o **desde ese mes**. Los gastos y los límites anteriores se conservan.
 
 Los meses que no toques mantienen el último límite.
+
+Los gastos de cada límite se muestran **debajo de su tarjeta**, con su estado y su importe. La sección **Otros gastos variables** recoge solo los que no pertenecen a ningún límite, para no duplicarlos.
 
 ## Pendiente / pagado
 
@@ -110,7 +113,7 @@ icons/                Iconos de la aplicación
 ## Actualizar la app
 
 1. Sube los archivos modificados al repositorio.
-2. Cambia la versión en `sw.js` (`const VERSION = '1.3.0';`) para que se elimine la caché anterior.
+2. Cambia la versión en `sw.js` (`const VERSION = '1.4.0';`) para que se elimine la caché anterior.
 3. Abre la app en el móvil y recarga.
 
 ## Probarla en el ordenador
@@ -137,4 +140,4 @@ Sin analítica, sin publicidad y sin peticiones a terceros. La app solo descarga
 
 HTML, CSS y JavaScript sin frameworks ni dependencias externas. IndexedDB para los datos, service worker para el modo sin conexión y canvas para los gráficos. Todo el código se puede leer y modificar.
 
-Versión 1.3.0.
+Versión 1.4.0.
