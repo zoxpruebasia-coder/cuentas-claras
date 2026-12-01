@@ -49,14 +49,14 @@ Contabilidad personal **mes a mes**, pensada para el móvil. Sin cuentas, sin nu
 ## Cómo se comporta cada mes
 
 - Al abrir un mes, los movimientos fijos aparecen solos.
-- El número grande de **Balance de [mes]** es el **balance actual**: ingresos cobrados − gastos realizados. Los gastos pendientes no restan.
+- El número grande es **Balance en cuenta (ingresos - pagos)**: ingresos cobrados − gastos realizados. Los gastos pendientes no restan.
 - En **Gastos** se muestra el total del mes y el desglose **Pendientes / Realizados**.
+- El **Ahorro acumulado (ingresos - gastos fijos - límites)** resta los gastos fijos completos y el **límite completo** de cada límite, no lo gastado dentro; los gastos variables fuera de límites se restan aparte.
 - Al editar un fijo puedes elegir:
   - **Solo este mes**: un ajuste puntual, la plantilla no cambia.
   - **Desde este mes**: el nuevo importe vale para ese mes y los siguientes; los meses anteriores se conservan.
 - **Omitir este mes** deja el movimiento fuera de las cuentas sin borrarlo; se puede deshacer desde la lista.
 - **Eliminar** permite borrar solo ese mes, dejar de aplicarlo desde ese mes (manteniendo el histórico) o eliminar todo.
-- El **ahorro acumulado** sigue mostrando el total del mes (incluye pendientes), como antes.
 
 ## Límites de gasto variable
 
@@ -115,7 +115,7 @@ icons/                Iconos de la aplicación
 ## Actualizar la app
 
 1. Sube los archivos modificados al repositorio.
-2. Cambia la versión en `sw.js` (`const VERSION = '1.4.1';`) para que se elimine la caché anterior.
+2. Cambia la versión en `sw.js` (`const VERSION = '1.4.3';`) para que se elimine la caché anterior.
 3. Abre la app en el móvil y recarga.
 
 ## Probarla en el ordenador
@@ -142,4 +142,4 @@ Sin analítica, sin publicidad y sin peticiones a terceros. La app solo descarga
 
 HTML, CSS y JavaScript sin frameworks ni dependencias externas. IndexedDB para los datos, service worker para el modo sin conexión y canvas para los gráficos. Todo el código se puede leer y modificar.
 
-Versión 1.4.1.
+Versión 1.4.3.

@@ -462,10 +462,60 @@ export async function series(from, to) {
   });
 }
 
+async function savingsSeries(from, to) {
+  const months = monthRange(from, to);
+  if (!months.length) return [];
+  await ensureRange(from, to);
+  const entries = await db.getAllByRange('entries', 'month', months[0], months[months.length - 1]);
+  const categories = await listCategories();
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const rows = new Map(months.map((month) => [month, { month, income: 0, fixed: 0, limits: 0, otherVariable: 0 }]));
+
+  for (const entry of entries) {
+    if (entry.skipped) continue;
+    const row = rows.get(entry.month);
+    if (!row) continue;
+    const amount = Number(entry.amount) || 0;
+    if (entry.kind === 'income') {
+      row.income += amount;
+      continue;
+    }
+    if (entry.recurringId) {
+      row.fixed += amount;
+      continue;
+    }
+    const category = categoryById.get(entry.categoryId);
+    const limit = category ? effectiveBudget(category, entry.month) : 0;
+    if (category && !category.archived && limit > 0) {
+      // Los gastos variables de un límite no se suman uno a uno: se usa el
+      // límite completo del mes en la fila de límites.
+      continue;
+    }
+    row.otherVariable += amount;
+  }
+
+  return months.map((month) => {
+    const row = rows.get(month);
+    let limits = 0;
+    for (const category of categories) {
+      if (category.kind !== 'expense' || category.archived) continue;
+      const limit = effectiveBudget(category, month);
+      if (limit > 0) limits += limit;
+    }
+    row.income = round2(row.income);
+    row.fixed = round2(row.fixed);
+    row.limits = round2(limits);
+    row.otherVariable = round2(row.otherVariable);
+    row.expense = round2(row.fixed + row.limits + row.otherVariable);
+    row.balance = round2(row.income - row.expense);
+    return row;
+  });
+}
+
 export async function accumulated(month, settings) {
   const config = settings || (await getSettings());
   if (month < config.startMonth) return { value: null, projected: false };
-  const rows = await series(config.startMonth, month);
+  const rows = await savingsSeries(config.startMonth, month);
   const total = rows.reduce((sum, row) => sum + row.balance, 0);
   return { value: round2(config.initialBalance + total), projected: month > currentMonth() };
 }

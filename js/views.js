@@ -298,7 +298,7 @@ export function monthView(state) {
     })}
     ${monthNav(state)}
     <section class="hero">
-      <p class="hero-label">Balance de ${esc(fmt.monthName(month).toLowerCase())}</p>
+      <p class="hero-label">Balance en cuenta (ingresos - pagos)</p>
       <p class="hero-amount ${isNegative ? 'is-negative' : ''}">${fmt.money(actual.balance)}</p>
       <div class="hero-split">
         <div>
@@ -315,7 +315,7 @@ export function monthView(state) {
         </div>
       </div>
       <div class="hero-foot">
-        <span>Ahorro acumulado</span>
+        <span>Ahorro acumulado (ingresos - gastos fijos - límites)</span>
         <strong>${view.accum.value == null ? '—' : fmt.money(view.accum.value)}</strong>
       </div>
     </section>
