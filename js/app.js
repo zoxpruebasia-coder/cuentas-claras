@@ -7,7 +7,7 @@ import * as sheets from './sheets.js';
 import { analysisView, budgetView, monthView, mountAnalysisCharts, settingsView } from './views.js';
 import { repaintCharts } from './charts.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const APP_NAME = 'Cuentas Claras';
 const TABS = ['mes', 'analisis', 'presupuesto', 'ajustes'];
 const TAB_TITLES = { mes: 'Tu mes', analisis: 'Análisis', presupuesto: 'Límites', ajustes: 'Ajustes' };
@@ -94,9 +94,27 @@ async function buildMonth() {
   }
   budgetAlerts.sort((a, b) => b.ratio - a.ratio);
 
+  const actual = { income: 0, expense: 0, pendingExpense: 0 };
+  for (const entry of data.entries) {
+    if (entry.skipped) continue;
+    const amount = Number(entry.amount) || 0;
+    if (entry.kind === 'income') {
+      if (model.entryStatus(entry) === 'done') actual.income += amount;
+    } else if (model.entryStatus(entry) === 'done') {
+      actual.expense += amount;
+    } else {
+      actual.pendingExpense += amount;
+    }
+  }
+  actual.income = fmt.round2(actual.income);
+  actual.expense = fmt.round2(actual.expense);
+  actual.pendingExpense = fmt.round2(actual.pendingExpense);
+  actual.balance = fmt.round2(actual.income - actual.expense);
+
   return {
     data,
     accum,
+    actual,
     budgetAlerts,
     showBackupNote: !settings.lastBackupAt && data.entries.length > 0,
   };

@@ -132,7 +132,8 @@ export function monthView(state) {
   const fixed = data.entries.filter((entry) => entry.kind === 'expense' && entry.recurringId);
   const variableAll = data.entries.filter((entry) => entry.kind === 'expense' && !entry.recurringId);
   const totals = data.totals;
-  const isNegative = totals.balance < 0;
+  const actual = view.actual || { balance: totals.balance, expense: totals.expense, pendingExpense: 0 };
+  const isNegative = actual.balance < 0;
   const startsHere = month === settings.startMonth && month > fmt.currentMonth();
   const monthSub = startsHere ? `Empiezas en ${fmt.monthSentence(month)}` : fmt.relativeMonthLabel(month);
 
@@ -298,7 +299,7 @@ export function monthView(state) {
     ${monthNav(state)}
     <section class="hero">
       <p class="hero-label">Balance de ${esc(fmt.monthName(month).toLowerCase())}</p>
-      <p class="hero-amount ${isNegative ? 'is-negative' : ''}">${fmt.money(totals.balance)}</p>
+      <p class="hero-amount ${isNegative ? 'is-negative' : ''}">${fmt.money(actual.balance)}</p>
       <div class="hero-split">
         <div>
           <span class="hero-k">Ingresos</span>
@@ -307,6 +308,10 @@ export function monthView(state) {
         <div>
           <span class="hero-k">Gastos</span>
           <span class="hero-v">${fmt.money(totals.expense)}</span>
+          <span class="hero-sub">
+            <span class="is-pending">Pendientes ${fmt.money(actual.pendingExpense)}</span>
+            <span class="is-done">Realizados ${fmt.money(actual.expense)}</span>
+          </span>
         </div>
       </div>
       <div class="hero-foot">

@@ -387,6 +387,25 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.hero-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-sub .is-pending {
+  color: #fde68a;
+}
+
+.hero-sub .is-done {
+  color: #bfdbfe;
+}
+
 .hero-foot {
   margin-top: 14px;
   display: flex;
